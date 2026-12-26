@@ -22,8 +22,7 @@ python3 dvd_copy.py ~/dvds
 python3 dvd_copy.py --auto-eject ~/dvds
 ```
 
-`--auto-eject` ejects the disc automatically after each successful copy,
-without waiting for you to press Enter.
+`--auto-eject` ejects the disc automatically after each successful copy.
 
 The destination folder is created if it does not exist.
 
@@ -41,3 +40,6 @@ The destination folder is created if it does not exist.
 6. After the copy, prompts you to eject the disc, unmounts and ejects it. Can continue with another disc or exit.
 
 Press `Ctrl-C` at any time to exit.
+
+## Creation
+Code was created primarily through Muse Glimmer 1.5, with manual code review. Code is not exactly how I would write it, but it's decent, simple, and worked fine for the job I had.
