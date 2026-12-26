@@ -126,19 +126,24 @@ def read_description() -> str:
 
 
 def prompt_metadata():
-    """Ask for a title (required) and a description (optional, multi-line)."""
+    """Ask for a title (required), a year (optional) and a description (optional, multi-line)."""
     while True:
         title = input("Title: ").strip()
         if title:
             break
         print("Title must not be empty.")
+    while True:
+        year = input("Year (optional): ").strip()
+        if not year or (year.isdigit() and len(year) == 4):
+            break
+        print("Year must be a 4-digit number or blank.")
     description = read_description()
     while description:
         print(f"\nDescription:\n{description}\n")
         if input("Is the description OK? [y/N]: ").strip().lower().startswith("y"):
             break
         description = read_description()
-    return title, description
+    return title, year, description
 
 
 def sanitize_title(title: str) -> str:
@@ -173,9 +178,10 @@ def format_size(num_bytes: int) -> str:
 
 
 def copy_disc(src: Path, dst: Path) -> None:
-    """Copy the src tree to dst, preserving file timestamps but ignoring permissions (DVDs are read only, which makes it fun).
+    """Copy the src tree to dst, contents only (no permissions/timestamps).
 
-    Prints a progress bar to stderr after each file, based on the total size found by a pre-scan.
+    Prints a progress bar to stderr after each file, based on the
+    total size found by a pre-scan.
     """
     total = 0
     for dirpath, _dirnames, filenames in os.walk(src):
@@ -192,7 +198,6 @@ def copy_disc(src: Path, dst: Path) -> None:
             source = Path(dirpath) / name
             stat = source.stat()
             shutil.copyfile(source, dst / rel / name)
-            os.utime(dst / rel / name, (stat.st_atime, stat.st_mtime))
             if total:
                 done += stat.st_size
                 percent = int(done * 100 / total)
@@ -207,10 +212,12 @@ def copy_disc(src: Path, dst: Path) -> None:
         sys.stderr.flush()
 
 
-def write_nfo(folder: Path, title: str, description: str) -> None:
+def write_nfo(folder: Path, title: str, year: str, description: str) -> None:
     """Write a Kodi/Jellyfin/Emby-compatible VIDEO_TS.nfo inside VIDEO_TS/."""
     movie = ET.Element("movie")
     ET.SubElement(movie, "title").text = title
+    if year:
+        ET.SubElement(movie, "year").text = year
     if description:
         ET.SubElement(movie, "plot").text = description
     ET.SubElement(movie, "dateadded").text = datetime.now().strftime(
@@ -275,7 +282,7 @@ def main() -> int:
     try:
         while True:
             device, mountpoint = wait_for_disc()
-            title, description = prompt_metadata()
+            title, year, description = prompt_metadata()
             folder = unique_folder(args.destination, title)
             print(f"Copying {mountpoint} to {folder} ...")
             try:
@@ -286,7 +293,7 @@ def main() -> int:
                 if not ask_continue():
                     break
                 continue
-            write_nfo(folder, title, description)
+            write_nfo(folder, title, year, description)
             print(f"Done: {folder}")
 
             input("\nPress Enter to eject the disc...")
