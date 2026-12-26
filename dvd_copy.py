@@ -105,14 +105,32 @@ def wait_until_disc_removed(device: str) -> None:
         time.sleep(POLL_INTERVAL)
 
 
+def read_description() -> str:
+    """Read a multi-line description; a line containing only '.' ends it."""
+    print("Description (optional). Enter lines, then a line with only '.' to finish:")
+    lines = []
+    while True:
+        try:
+            line = input()
+        except EOFError:
+            break
+        if line.strip() == ".":
+            break
+        lines.append(line)
+    return "\n".join(lines).strip()
+
+
 def prompt_metadata():
-    """Ask for a title (required) and a description (optional)."""
+    """Ask for a title (required) and a description (optional, multi-line)."""
     while True:
         title = input("Title: ").strip()
         if title:
             break
         print("Title must not be empty.")
-    description = input("Description (optional): ").strip()
+    description = read_description()
+    while description and input("Edit description? [y/N]: ").strip().lower().startswith("y"):
+        print(f"\nCurrent description:\n{description}\n")
+        description = read_description()
     return title, description
 
 
