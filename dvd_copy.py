@@ -204,7 +204,7 @@ def copy_disc(src: Path, dst: Path) -> None:
                 filled = percent * 20 // 100
                 sys.stderr.write(
                     f"\rCopying [{'█' * filled}{'░' * (20 - filled)}] "
-                    f"{percent}% ({format_size(done)} / {format_size(total)})"
+                    f"{percent}% ({format_size(done)} / {format_size(total)})\033[K"
                 )
                 sys.stderr.flush()
     if total:
