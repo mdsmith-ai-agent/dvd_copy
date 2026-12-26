@@ -161,6 +161,52 @@ def unique_folder(destination: Path, title: str) -> Path:
     return candidate
 
 
+def format_size(num_bytes: int) -> str:
+    """Format a byte count as e.g. '1.2 GB'."""
+    if num_bytes >= 1024**3:
+        return f"{num_bytes / 1024**3:.1f} GB"
+    if num_bytes >= 1024**2:
+        return f"{num_bytes / 1024**2:.1f} MB"
+    if num_bytes >= 1024:
+        return f"{num_bytes / 1024:.1f} KB"
+    return f"{num_bytes} B"
+
+
+def copy_disc(src: Path, dst: Path) -> None:
+    """Copy the src tree to dst, contents only (no permissions/timestamps).
+
+    Prints a progress bar to stderr after each file, based on the
+    total size found by a pre-scan.
+    """
+    total = 0
+    for dirpath, _dirnames, filenames in os.walk(src):
+        for name in filenames:
+            try:
+                total += os.path.getsize(os.path.join(dirpath, name))
+            except OSError:
+                pass
+    done = 0
+    for dirpath, _dirnames, filenames in os.walk(src):
+        rel = Path(dirpath).relative_to(src)
+        (dst / rel).mkdir(parents=True, exist_ok=True)
+        for name in filenames:
+            source = Path(dirpath) / name
+            size = source.stat().st_size
+            shutil.copyfile(source, dst / rel / name)
+            if total:
+                done += size
+                percent = int(done * 100 / total)
+                filled = percent * 20 // 100
+                sys.stderr.write(
+                    f"\rCopying [{'█' * filled}{'░' * (20 - filled)}] "
+                    f"{percent}% ({format_size(done)} / {format_size(total)})"
+                )
+                sys.stderr.flush()
+    if total:
+        sys.stderr.write("\n")
+        sys.stderr.flush()
+
+
 def write_nfo(folder: Path, title: str, description: str) -> None:
     """Write a Kodi/Jellyfin/Emby-compatible VIDEO_TS.nfo inside VIDEO_TS/."""
     movie = ET.Element("movie")
@@ -233,8 +279,9 @@ def main() -> int:
             folder = unique_folder(args.destination, title)
             print(f"Copying {mountpoint} to {folder} ...")
             try:
-                shutil.copytree(mountpoint, folder)
+                copy_disc(mountpoint, folder)
             except OSError as exc:
+                print()
                 print(f"Error: copy failed: {exc}")
                 if not ask_continue():
                     break
@@ -249,7 +296,8 @@ def main() -> int:
             if not ask_continue():
                 break
     except (KeyboardInterrupt, EOFError):
-        print("\nExiting.")
+        print()
+        print("Exiting.")
         return 0
     return 0
 
