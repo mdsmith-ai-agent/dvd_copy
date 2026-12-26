@@ -274,6 +274,10 @@ def main() -> int:
         description="Copy DVDs to a destination folder with an accompanying .nfo file."
     )
     parser.add_argument("destination", type=Path, help="destination folder")
+    parser.add_argument(
+        "--auto-eject", action="store_true",
+        help="eject the disc automatically after each successful copy",
+    )
     args = parser.parse_args()
 
     ensure_destination(args.destination)
@@ -296,7 +300,8 @@ def main() -> int:
             write_nfo(folder, title, year, description)
             print(f"Done: {folder}")
 
-            input("\nPress Enter to eject the disc...")
+            if not args.auto_eject:
+                input("\nPress Enter to eject the disc...")
             eject_disc(device)
             wait_until_disc_removed(device)
 

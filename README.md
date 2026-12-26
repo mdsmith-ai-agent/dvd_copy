@@ -12,14 +12,18 @@ A Linux command-line tool that copies DVDs to a destination folder and writes a 
 ## Usage
 
 ```sh
-python3 dvd_copy.py <destination>
+python3 dvd_copy.py [--auto-eject] <destination>
 ```
 
 For example:
 
 ```sh
 python3 dvd_copy.py ~/dvds
+python3 dvd_copy.py --auto-eject ~/dvds
 ```
+
+`--auto-eject` ejects the disc automatically after each successful copy,
+without waiting for you to press Enter.
 
 The destination folder is created if it does not exist.
 
