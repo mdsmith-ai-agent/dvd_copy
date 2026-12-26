@@ -21,6 +21,11 @@ import xml.etree.ElementTree as ET
 from datetime import datetime
 from pathlib import Path
 
+try:
+    import readline
+except ImportError:
+    pass  # input() falls back to plain stdio reading
+
 POLL_INTERVAL = 2.0
 MAX_FOLDER_NAME = 100
 ILLEGAL_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
@@ -128,8 +133,10 @@ def prompt_metadata():
             break
         print("Title must not be empty.")
     description = read_description()
-    while description and input("Edit description? [y/N]: ").strip().lower().startswith("y"):
-        print(f"\nCurrent description:\n{description}\n")
+    while description:
+        print(f"\nDescription:\n{description}\n")
+        if input("Is the description OK? [y/N]: ").strip().lower().startswith("y"):
+            break
         description = read_description()
     return title, description
 
