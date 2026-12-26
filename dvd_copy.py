@@ -173,10 +173,9 @@ def format_size(num_bytes: int) -> str:
 
 
 def copy_disc(src: Path, dst: Path) -> None:
-    """Copy the src tree to dst, contents only (no permissions/timestamps).
+    """Copy the src tree to dst, preserving file timestamps but ignoring permissions (DVDs are read only, which makes it fun).
 
-    Prints a progress bar to stderr after each file, based on the
-    total size found by a pre-scan.
+    Prints a progress bar to stderr after each file, based on the total size found by a pre-scan.
     """
     total = 0
     for dirpath, _dirnames, filenames in os.walk(src):
@@ -191,10 +190,11 @@ def copy_disc(src: Path, dst: Path) -> None:
         (dst / rel).mkdir(parents=True, exist_ok=True)
         for name in filenames:
             source = Path(dirpath) / name
-            size = source.stat().st_size
+            stat = source.stat()
             shutil.copyfile(source, dst / rel / name)
+            os.utime(dst / rel / name, (stat.st_atime, stat.st_mtime))
             if total:
-                done += size
+                done += stat.st_size
                 percent = int(done * 100 / total)
                 filled = percent * 20 // 100
                 sys.stderr.write(
